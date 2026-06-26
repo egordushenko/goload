@@ -50,6 +50,7 @@ type Collector struct {
 	start   time.Time
 	overall bucket
 	steps   map[string]*bucket
+	series  []Sample
 }
 
 type bucket struct {
@@ -86,13 +87,22 @@ func (c *Collector) Add(r Result) {
 	step.add(r)
 }
 
+// Snapshot records a point-in-time sample of overall progress. The runner calls
+// it on each progress tick so the report can render latency over the whole run
+// instead of a single final point.
+func (c *Collector) Snapshot(now time.Time) {
+	c.series = append(c.series, c.overall.sample(c.start, now))
+}
+
 func (c *Collector) Summary(end time.Time) Summary {
 	steps := make(map[string]StepSummary, len(c.steps))
 	for name, b := range c.steps {
-		steps[name] = b.summary(c.start, end, false)
+		steps[name] = b.summary(c.start, end)
 	}
+	overall := c.overall.summary(c.start, end)
+	overall.Series = c.series
 	return Summary{
-		StepSummary: c.overall.summary(c.start, end, true),
+		StepSummary: overall,
 		Steps:       steps,
 	}
 }
@@ -119,7 +129,30 @@ func (b *bucket) add(r Result) {
 	}
 }
 
-func (b *bucket) summary(start, end time.Time, includeSeries bool) StepSummary {
+// sample computes a lightweight progress point (total, rps, p95, error rate) for
+// the time series without the full per-step breakdown of summary.
+func (b *bucket) sample(start, now time.Time) Sample {
+	elapsed := now.Sub(start).Seconds()
+	if elapsed <= 0 {
+		elapsed = 1
+	}
+	s := Sample{
+		ElapsedMillis: now.Sub(start).Milliseconds(),
+		Total:         b.total,
+		RPS:           float64(b.total) / elapsed,
+	}
+	if b.total > 0 {
+		s.ErrorRate = float64(b.errors) / float64(b.total) * 100
+	}
+	if len(b.latencies) > 0 {
+		latencies := append([]time.Duration(nil), b.latencies...)
+		sort.Slice(latencies, func(i, j int) bool { return latencies[i] < latencies[j] })
+		s.P95 = percentile(latencies, 95)
+	}
+	return s
+}
+
+func (b *bucket) summary(start, end time.Time) StepSummary {
 	elapsed := end.Sub(start).Seconds()
 	if elapsed <= 0 {
 		elapsed = 1
@@ -156,15 +189,6 @@ func (b *bucket) summary(start, end time.Time, includeSeries bool) StepSummary {
 		out.P90 = percentile(latencies, 90)
 		out.P95 = percentile(latencies, 95)
 		out.P99 = percentile(latencies, 99)
-	}
-	if includeSeries && b.total > 0 {
-		out.Series = []Sample{{
-			ElapsedMillis: end.Sub(start).Milliseconds(),
-			Total:         b.total,
-			RPS:           out.RPS,
-			P95:           out.P95,
-			ErrorRate:     out.ErrorRate,
-		}}
 	}
 	return out
 }

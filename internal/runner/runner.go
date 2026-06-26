@@ -67,10 +67,12 @@ func Run(parent context.Context, cfg Config) (metrics.Summary, error) {
 			select {
 			case result, ok := <-results:
 				if !ok {
+					collector.Snapshot(time.Now())
 					return
 				}
 				collector.Add(result)
 			case <-ticker.C:
+				collector.Snapshot(time.Now())
 				if cfg.OnProgress != nil {
 					cfg.OnProgress(collector.Summary(time.Now()))
 				}
