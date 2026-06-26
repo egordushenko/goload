@@ -1,0 +1,38 @@
+name: "User checkout flow"
+variables:
+  base_url: "http://example.test"
+  api_key: "${API_KEY}"
+
+steps:
+  - name: "login"
+    request:
+      method: POST
+      url: "{{base_url}}/auth/login"
+      headers:
+        Content-Type: application/json
+      body: |
+        {"user": "test", "pass": "test"}
+    extract:
+      token: "json:$.access_token"
+    expect:
+      status: 200
+
+  - name: "get_profile"
+    request:
+      method: GET
+      url: "{{base_url}}/profile"
+      headers:
+        Authorization: "Bearer {{token}}"
+    expect:
+      status: 200
+
+  - name: "parallel_widgets"
+    parallel:
+      - name: "widget_a"
+        request:
+          method: GET
+          url: "{{base_url}}/widgets/a"
+      - name: "widget_b"
+        request:
+          method: GET
+          url: "{{base_url}}/widgets/b"
