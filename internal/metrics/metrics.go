@@ -23,22 +23,22 @@ type Sample struct {
 }
 
 type StepSummary struct {
-	Total       int64            `json:"total"`
-	Success     int64            `json:"success"`
-	Errors      int64            `json:"errors"`
-	ErrorRate   float64          `json:"error_rate"`
-	RPS         float64          `json:"rps"`
-	BytesIn     int64            `json:"bytes_in"`
-	BytesPerSec float64          `json:"bytes_per_sec"`
-	Min         time.Duration    `json:"min"`
-	Max         time.Duration    `json:"max"`
-	Mean        time.Duration    `json:"mean"`
-	P50         time.Duration    `json:"p50"`
-	P90         time.Duration    `json:"p90"`
-	P95         time.Duration    `json:"p95"`
-	P99         time.Duration    `json:"p99"`
-	StatusCodes map[int]int64     `json:"status_codes"`
-	Series      []Sample         `json:"series,omitempty"`
+	Total       int64         `json:"total"`
+	Success     int64         `json:"success"`
+	Errors      int64         `json:"errors"`
+	ErrorRate   float64       `json:"error_rate"`
+	RPS         float64       `json:"rps"`
+	BytesIn     int64         `json:"bytes_in"`
+	BytesPerSec float64       `json:"bytes_per_sec"`
+	Min         time.Duration `json:"min"`
+	Max         time.Duration `json:"max"`
+	Mean        time.Duration `json:"mean"`
+	P50         time.Duration `json:"p50"`
+	P90         time.Duration `json:"p90"`
+	P95         time.Duration `json:"p95"`
+	P99         time.Duration `json:"p99"`
+	StatusCodes map[int]int64 `json:"status_codes"`
+	Series      []Sample      `json:"series,omitempty"`
 }
 
 type Summary struct {

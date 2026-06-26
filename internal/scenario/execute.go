@@ -5,8 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"sync"
-
-	"golang.org/x/sync/errgroup"
 )
 
 type HTTPDoer interface {
@@ -57,13 +55,16 @@ func executeStep(ctx context.Context, step Step, vars map[string]string, client 
 
 	snapshot := copyVars(vars)
 	var mu errResultCollector
-	group, groupCtx := errgroup.WithContext(ctx)
+	var wg sync.WaitGroup
 	for _, child := range step.Parallel {
 		child := child
-		group.Go(func() error {
-			result, err := executeRequest(groupCtx, child.Name, *child.Request, snapshot, client)
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			result, err := executeRequest(ctx, child.Name, *child.Request, snapshot, client)
 			if err != nil {
-				return err
+				mu.add(Result{StepName: child.Name, Err: err}, nil)
+				return
 			}
 			applyExpectation(&result, child.Expect)
 			extracted := make(map[string]string)
@@ -81,12 +82,9 @@ func executeStep(ctx context.Context, step Step, vars map[string]string, client 
 				}
 			}
 			mu.add(result, extracted)
-			return nil
-		})
+		}()
 	}
-	if err := group.Wait(); err != nil {
-		return false, err
-	}
+	wg.Wait()
 	stop := false
 	for _, result := range mu.results {
 		emit(result)

@@ -104,8 +104,12 @@ func run(out io.Writer, opts runOptions) error {
 	if err != nil {
 		return err
 	}
-	fmt.Fprintln(out)
-	fmt.Fprintf(out, "Requests: %d | RPS: %.2f | Errors: %.2f%% | p95: %s\n", summary.Total, summary.RPS, summary.ErrorRate, summary.P95)
+	if _, err := fmt.Fprintln(out); err != nil {
+		return err
+	}
+	if _, err := fmt.Fprintf(out, "Requests: %d | RPS: %.2f | Errors: %.2f%% | p95: %s\n", summary.Total, summary.RPS, summary.ErrorRate, summary.P95); err != nil {
+		return err
+	}
 
 	doc := report.Document{
 		Config: report.Config{
@@ -149,7 +153,7 @@ func validateRunOptions(opts runOptions) error {
 }
 
 func printProgress(out io.Writer, summary metrics.Summary) {
-	fmt.Fprintf(out, "\rreqs: %d | rps: %.2f | p95: %s | errors: %.2f%%", summary.Total, summary.RPS, summary.P95, summary.ErrorRate)
+	_, _ = fmt.Fprintf(out, "\rreqs: %d | rps: %.2f | p95: %s | errors: %.2f%%", summary.Total, summary.RPS, summary.P95, summary.ErrorRate)
 }
 
 func writeFile(path string, write func(io.Writer) error) error {
@@ -157,7 +161,9 @@ func writeFile(path string, write func(io.Writer) error) error {
 	if err != nil {
 		return fmt.Errorf("create %s: %w", path, err)
 	}
-	defer file.Close()
+	defer func() {
+		_ = file.Close()
+	}()
 	if err := write(file); err != nil {
 		return err
 	}

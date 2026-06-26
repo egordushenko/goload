@@ -9,7 +9,6 @@ import (
 	"github.com/egordushenko/goload/internal/httpclient"
 	"github.com/egordushenko/goload/internal/metrics"
 	"github.com/egordushenko/goload/internal/scenario"
-	"golang.org/x/time/rate"
 )
 
 type job struct {
@@ -104,14 +103,23 @@ func validateConfig(cfg Config) error {
 
 func produce(ctx context.Context, jobs chan<- job, cfg Config) {
 	defer close(jobs)
-	var limiter *rate.Limiter
+	var throttle <-chan time.Time
+	var ticker *time.Ticker
 	if cfg.RPS > 0 {
-		limiter = rate.NewLimiter(rate.Limit(cfg.RPS), 1)
+		interval := time.Second / time.Duration(cfg.RPS)
+		if interval <= 0 {
+			interval = time.Nanosecond
+		}
+		ticker = time.NewTicker(interval)
+		defer ticker.Stop()
+		throttle = ticker.C
 	}
 	for i := 0; cfg.Requests == 0 || i < cfg.Requests; i++ {
-		if limiter != nil {
-			if err := limiter.Wait(ctx); err != nil {
+		if throttle != nil {
+			select {
+			case <-ctx.Done():
 				return
+			case <-throttle:
 			}
 		}
 		select {

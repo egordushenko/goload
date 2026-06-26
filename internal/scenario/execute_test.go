@@ -108,7 +108,7 @@ func TestExecuteScenarioStopOnErrorStopsSequentialSteps(t *testing.T) {
 			{
 				Name:    "login",
 				Request: &scenario.Request{Method: http.MethodPost, URL: "{{base_url}}/auth/login"},
-				Expect: scenario.Expect{Status: http.StatusCreated},
+				Expect:  scenario.Expect{Status: http.StatusCreated},
 			},
 			{Name: "profile", Request: &scenario.Request{Method: http.MethodGet, URL: "{{base_url}}/profile"}},
 		},

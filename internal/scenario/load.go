@@ -15,7 +15,9 @@ func LoadFile(path string) (Scenario, error) {
 	if err != nil {
 		return Scenario{}, fmt.Errorf("open scenario: %w", err)
 	}
-	defer file.Close()
+	defer func() {
+		_ = file.Close()
+	}()
 	return Load(file)
 }
 

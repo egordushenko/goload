@@ -1,5 +1,8 @@
 /bin/
 /dist/
+/.gocache/
+/.golangci-cache/
+/.gomodcache/
 /coverage.out
 /*.exe
 /*.test

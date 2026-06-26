@@ -1,12 +1,10 @@
 module github.com/egordushenko/goload
 
-go 1.25.0
+go 1.23
 
 require (
 	github.com/spf13/cobra v1.10.2
 	github.com/tidwall/gjson v1.19.0
-	golang.org/x/sync v0.21.0
-	golang.org/x/time v0.15.0
 	gopkg.in/yaml.v3 v3.0.1
 )
 

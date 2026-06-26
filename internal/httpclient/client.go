@@ -78,7 +78,9 @@ func (c *Client) Do(ctx context.Context, req Request) Result {
 	if err != nil {
 		return Result{StepName: req.StepName, Latency: latency, Err: err, Timestamp: start}
 	}
-	defer resp.Body.Close()
+	defer func() {
+		_ = resp.Body.Close()
+	}()
 
 	body, readErr := io.ReadAll(resp.Body)
 	result := Result{
