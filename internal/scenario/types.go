@@ -1,5 +1,10 @@
 package scenario
 
+import (
+	"net/http"
+	"time"
+)
+
 type Scenario struct {
 	Name      string            `yaml:"name"`
 	Variables map[string]string `yaml:"variables"`
@@ -15,6 +20,7 @@ type Step struct {
 }
 
 type Request struct {
+	StepName string            `yaml:"-"`
 	Method  string            `yaml:"method"`
 	URL     string            `yaml:"url"`
 	Headers map[string]string `yaml:"headers"`
@@ -23,4 +29,23 @@ type Request struct {
 
 type Expect struct {
 	Status int `yaml:"status"`
+}
+
+type RuntimeRequest struct {
+	StepName string
+	Method   string
+	URL      string
+	Headers  map[string]string
+	Body     []byte
+}
+
+type Result struct {
+	StepName   string
+	StatusCode int
+	Latency    time.Duration
+	BytesIn    int64
+	Body       []byte
+	Headers    http.Header
+	Err        error
+	Timestamp  time.Time
 }
